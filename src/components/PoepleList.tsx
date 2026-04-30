@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { ref, onValue } from "firebase/database";
 import { db } from "@/lib/firebaseClient";
 import streetFilterData from '@/data/street-street.json';
+import peopleData from "@/data/people.json";
+import { Button } from "./ui/button";
 
 type PeopleTypes = {
     email: string;
@@ -25,12 +27,27 @@ type PeopleTableTypes = {
     number: number;
 };
 
+type ResidentTypes = {
+    agent: string;
+    date_of_agreement: string;
+    fullName: string;
+    house_block: string;
+    house_number: string;
+    owner_name: string;
+    owner_phone: string;
+    ownership_status: string;
+    phone: string;
+    residential_status: string;
+};
+
 export default function PeopleList() {
     const [people, setPeople] = useState<PeopleTableTypes[]>([]);
     const [selectedStreet, setSelectedStreet] = useState<string>(""); // dipakai untuk filter
     const [streetRules, setStreetRules] = useState<Record<string, (p: PeopleTableTypes) => boolean>>({});
     const [searchQuery, setSearchQuery] = useState<string>("");
     const [totalRecord, setTotalRecord] = useState<number>(0);
+    const [peopleData, setPeopleData] = useState<ResidentTypes[]>([]);
+    const [isLoading, setIsLoading] = useState<boolean>(false)
 
     // Load rules dari JSON
     useEffect(() => {
@@ -53,7 +70,6 @@ export default function PeopleList() {
         const wargaRef = ref(db, "people");
         const unsubscribe = onValue(wargaRef, (snapshot) => {
             const data = snapshot.val() || {};
-
             const formatData: PeopleTableTypes[] = Object.entries(data).map(
                 ([id, item]) => ({
                     id,
@@ -63,7 +79,9 @@ export default function PeopleList() {
                     number: (item as PeopleTypes).house_number,
                 })
             );
-
+            
+            setPeopleData(data);
+            console.log('formatData', formatData.length)
             setPeople(formatData);
         });
 
@@ -101,6 +119,84 @@ export default function PeopleList() {
                 return matchesStreet && matchesSearch;
             })
             : [];
+
+    // console.log('filteredPeople', filteredPeople)
+
+
+    const postPeopleToDB = async (resident: any) => {
+        if (!resident) return;
+        console.log('postPeopleToDB', resident)
+        // URL API tujuan
+        const urlAPI = 'http://localhost:1337/api/houses';
+
+        try {
+            const response = await fetch(urlAPI, {
+                method: 'POST', // Metode HTTP
+                headers: {
+                    'Content-Type': 'application/json; charset=UTF-8', // Menentukan format data
+                },
+                body: JSON.stringify({data: { ...resident }}), // Mengubah objek JS menjadi string JSON
+            });
+
+            // Memeriksa apakah respon sukses
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const hasil = await response.json(); // Parsing respon JSON
+            console.log('Data berhasil dikirim:', hasil);
+        } catch (error) {
+            console.error('Terjadi kesalahan:', error);
+        }
+    }
+
+    const formatingHouseData = async (data: ResidentTypes[]) => {
+        if (!data) return; 
+        console.log('formatingHouseData')
+
+        return Object.entries(data).map(([id, item]) => {
+            const block = (item as ResidentTypes).house_block;
+            const number = (item as ResidentTypes).house_number;
+            const houseCode = `block-${block.toLocaleLowerCase()}-no-${number.toLocaleLowerCase()}`;
+            const fullAddress = `BLOCK ${block} - NO. ${number}`;
+            const agreementDate = (item as ResidentTypes).date_of_agreement;
+
+            return ({
+                block,
+                number,
+                houseCode,
+                fullAddress,
+                occupiedStatus: 'Ditempati',
+                agreementDate: new Date(agreementDate.replaceAll('/', '-')),
+                agentName: (item as ResidentTypes).agent,
+            })
+        })
+    }
+
+    const handlePostHouseData = async () => {
+        if (peopleData.length === 0) return;
+        console.log('handlePostHouseData')
+        
+        setIsLoading(true); 
+
+        const houses = await formatingHouseData(peopleData);
+        console.log('houses', houses)
+        
+        if (!houses || houses?.length === 0) return;
+
+        Promise.all(houses?.map(async(item: any) => 
+            await postPeopleToDB(item)
+        ))
+
+        setIsLoading(false)
+    }
+
+    useEffect(() => {
+    //   console.log('people', people)
+      console.log('peopleData', peopleData.length)
+    // handlePostResidentsData(people)
+    }, [people])
+    
 
     return (
         <div className="space-y-4">
@@ -156,6 +252,10 @@ export default function PeopleList() {
             <div>
                 Total terdaftar { filteredPeople.length } dari { totalRecord } kepala keluarga di { selectedStreet }
             </div>
+
+            <Button onClick={handlePostHouseData} disabled={isLoading}>
+                {isLoading ? 'Processing...' : 'Syncron data'}
+            </Button>
         </div>
     );
 }
