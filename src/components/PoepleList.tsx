@@ -80,9 +80,12 @@ export default function PeopleList() {
                 })
             );
             
-            setPeopleData(data);
-            console.log('formatData', formatData.length)
-            setPeople(formatData);
+            // console.log('data', data)
+            // console.log('formatData', formatData)
+            // setPeopleData(data);
+            // setPeople(formatData);
+             setPeopleData([]);
+            setPeople([]);
         });
 
         return () => unsubscribe();

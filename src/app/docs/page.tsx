@@ -3,6 +3,11 @@ import rulesData from '@/data/docs.json'
 import Link from 'next/link'
 
 export default function Docs() {
+    const data = rulesData.map(item => ({
+        ...item,
+        downloadURL: '#'
+    }))
+    
     return (
         <div className="flex flex-col gap-4">
             <div>
@@ -10,7 +15,7 @@ export default function Docs() {
                 <p>Daftar dokumen terkait Perum. Bukit Sultan 2. </p>
             </div>
             <ul className="border rounded-lg">
-                {rulesData.map((item, index) =>
+                {data.map((item, index) =>
                     <li key={index} className="flex justify-between border-b last:border-b-0 py-3 px-4">
                         <div>📄 {item.documentName}</div>
                         {item.status === 'process' 

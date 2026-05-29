@@ -29,7 +29,8 @@ export default function UploadPeople() {
     <div className="p-4 border rounded-lg shadow-md">
       <h2 className="text-lg font-semibold mb-2">Upload People Data</h2>
       <button
-        onClick={handleUpload}
+        // onClick={handleUpload}
+        onClick={() => console.log('Upload clicked')}
         className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
       >
         Upload ke Firebase
